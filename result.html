@@ -64,6 +64,38 @@ $('orientation').onchange=()=>{orientation=$('orientation').value;renderResult()
 function canvas(){if(!e||!people.length)throw Error('集計対象を選択してください');const cv=document.createElement('canvas');cv.width=2480;cv.height=3508;const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,2480,3508);const tr=orientation==='dates',f=260,p=185,sum=150,rh=80,hh=90,ncols=tr?people.length:rows.length,nrows=tr?rows.length:people.length+1,total=f+p*ncols+(tr?sum:0),sc=Math.min(2200/total,2850/(nrows*rh+hh+340));g.translate(130,130);g.scale(sc,sc);const cell=(x,y,w,h,b)=>{g.fillStyle=b;g.fillRect(x,y,w,h);g.strokeStyle='#ddd';g.strokeRect(x,y,w,h)},txt=(s,x,y,size=20)=>{g.fillStyle='#222';g.font=size+'px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(String(s).slice(0,22),x,y)};g.fillStyle='#222';g.font='bold 38px sans-serif';g.fillText(e.name+' 結果発表',0,35);cell(0,110,f,hh,'#eee8df');txt(tr?'日時':'名前',f/2,155);if(tr){people.forEach((p,i)=>{cell(f+i*185,110,185,hh,'#eee8df');txt(p.n,f+i*185+92,155)});cell(f+people.length*185,110,sum,hh,'#eee8df');txt('集計',f+people.length*185+75,155);rows.forEach((r,j)=>{let y=200+j*rh;cell(0,y,f,rh,r.all?'#ffe4a0':'#eee8df');txt((r.all?'★ ':'')+r.d,f/2,y+40);r.cells.forEach((a,i)=>{cell(f+i*185,y,185,rh,r.all?'#d8f0dc':'#fff');txt(a.vote==='o'?'○':a.vote==='x'?'×':a.memo?'△':'－',f+i*185+92,y+40,27)});cell(f+people.length*185,y,sum,rh,r.all?'#ffe4a0':'#eee8df');txt(r.o+'/'+people.length,f+people.length*185+75,y+40)})}else{rows.forEach((r,i)=>{cell(f+i*p,110,p,hh,r.all?'#ffe4a0':'#eee8df');txt((r.all?'★ ':'')+r.d,f+i*p+p/2,155)});people.forEach((person,j)=>{let y=200+j*rh;cell(0,y,f,rh,'#eee8df');txt(person.n,f/2,y+40);rows.forEach((r,i)=>{let a=r.cells[j];cell(f+i*p,y,p,rh,r.all?'#d8f0dc':'#fff');txt(a.vote==='o'?'○':a.vote==='x'?'×':a.memo?'△':'－',f+i*p+p/2,y+40,27)})});let y=200+people.length*rh;cell(0,y,f,rh,'#eee8df');txt('集計',f/2,y+40);rows.forEach((r,i)=>{cell(f+i*p,y,p,rh,r.all?'#ffe4a0':'#eee8df');txt(r.o+'/'+people.length,f+i*p+p/2,y+40)})}let all=rows.filter(r=>r.all),mx=Math.max(0,...rows.filter(r=>!r.all).map(r=>r.o)),next=mx?rows.filter(r=>!r.all&&r.o===mx):[];g.textAlign='left';g.font='bold 24px sans-serif';g.fillText('★ 全員○：'+(all.map(r=>r.d).join('、')||'該当なし').slice(0,80),0,260+nrows*rh+60);g.fillText('次点：'+(next.map(r=>r.d).join('、')||'該当なし').slice(0,80),0,260+nrows*rh+125);return cv}
 function download(b,n){const a=document.createElement('a'),u=URL.createObjectURL(b);a.href=u;a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(u),3000)}
 $('png').onclick=()=>canvas().toBlob(b=>download(b,'日程結果.png'),'image/png');
-$('pdf').onclick=()=>{const c=canvas(),a=window.open('','_blank');if(!a){$('status').textContent='ポップアップを許可してPDF印刷してください';return}a.document.write('<title>結果発表 PDF保存</title><style>@page{size:A4 portrait;margin:0}body{margin:0}img{width:100%;height:auto}</style><img src="'+c.toDataURL('image/png')+'"><script>onload=()=>print()<\/script>');a.document.close()};
+function printablePages(){
+ if(!e||!people.length)throw Error('集計対象を選択してください');
+ const tr=orientation==='dates',pages=[],colMax=tr?6:5,rowMax=tr?15:18;
+ const mark=r=>r.all?' class="all"':'';
+ const vote=a=>a.vote==='o'?'○':a.vote==='x'?'×':a.memo?'△':'－';
+ const h=(v)=>esc(v);
+ if(tr){
+  for(let ci=0;ci<people.length;ci+=colMax)for(let ri=0;ri<rows.length;ri+=rowMax){
+   const ps=people.slice(ci,ci+colMax),rs=rows.slice(ri,ri+rowMax);
+   const head='<tr><th>日時</th>'+ps.map(p=>'<th>'+h(p.n)+(p.t?'<small>'+h(p.t)+'</small>':'')+'</th>').join('')+'<th>集計</th></tr>';
+   const body=rs.map(r=>'<tr><th'+mark(r)+'>'+(r.all?'★ ':'')+h(r.d)+'</th>'+ps.map((p,i)=>'<td'+mark(r)+'>'+vote(r.cells[ci+i])+'</td>').join('')+'<td'+mark(r)+'>'+r.o+'/'+people.length+'</td></tr>').join('');
+   pages.push('<table><thead>'+head+'</thead><tbody>'+body+'</tbody></table>')
+  }
+ }else{
+  for(let ci=0;ci<rows.length;ci+=colMax)for(let ri=0;ri<people.length;ri+=rowMax){
+   const rs=rows.slice(ci,ci+colMax),ps=people.slice(ri,ri+rowMax);
+   const head='<tr><th>名前</th>'+rs.map(r=>'<th'+mark(r)+'>'+(r.all?'★ ':'')+h(r.d)+'</th>').join('')+'</tr>';
+   const body=ps.map((p,i)=>'<tr><th>'+h(p.n)+(p.t?'<small>'+h(p.t)+'</small>':'')+'</th>'+rs.map(r=>'<td'+mark(r)+'>'+vote(r.cells[ri+i])+'</td>').join('')+'</tr>').join('');
+   const counts='<tr><th>集計</th>'+rs.map(r=>'<td'+mark(r)+'>'+r.o+'/'+people.length+'</td>').join('')+'</tr>';
+   pages.push('<table><thead>'+head+'</thead><tbody>'+body+counts+'</tbody></table>')
+  }
+ }
+ return pages.map((table,i)=>'<article><h2>'+h(e.name)+' — 結果発表</h2><p>集計対象 '+people.length+'人　|　'+(i+1)+' / '+pages.length+'ページ</p>'+table+(i===pages.length-1?'<div class="summary">'+$('summary').innerHTML+'</div>':'')+'</article>').join('');
+}
+$('pdf').onclick=()=>{
+ try{
+ const a=window.open('','_blank');
+ if(!a){$('status').textContent='ポップアップを許可してPDF印刷してください';return}
+ const content=printablePages();
+ a.document.write('<!doctype html><html lang="ja"><meta charset="utf-8"><title>日程Share 結果発表PDF</title><style>@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box}body{font-family:system-ui,sans-serif;color:#222;margin:0}article{break-after:page;page-break-after:always}article:last-child{break-after:auto;page-break-after:auto}h2{font-size:16px;margin:0 0 4px}p{font-size:10px;margin:0 0 8px}table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:11px}th,td{border:1px solid #aaa;padding:7px 4px;text-align:center;overflow-wrap:anywhere}th{background:#eee8df}small{display:block;font-size:9px}td.all{background:#d8f0dc}th.all{background:#ffe4a0}.summary{font-size:11px;margin-top:12px}.summary h3{font-size:12px;margin:8px 0 3px}thead{display:table-header-group}tr{break-inside:avoid;page-break-inside:avoid}</style><body>'+content+'<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\\/script></body></html>');
+ a.document.close();
+ }catch(err){$('status').textContent=err.message}
+};
 $('refresh').onclick=load;$('theme').onclick=()=>{document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'};load();
 </script></html>
