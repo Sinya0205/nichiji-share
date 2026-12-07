@@ -66,7 +66,7 @@ function download(b,n){const a=document.createElement('a'),u=URL.createObjectURL
 $('png').onclick=()=>canvas().toBlob(b=>download(b,'日程結果.png'),'image/png');
 function printablePages(){
  if(!e||!people.length)throw Error('集計対象を選択してください');
- const tr=orientation==='dates',pages=[],colMax=tr?6:5,rowMax=tr?15:18;
+ const tr=orientation==='dates',pages=[],colMax=tr?4:4,rowMax=tr?18:22;
  const mark=r=>r.all?' class="all"':'';
  const vote=a=>a.vote==='o'?'○':a.vote==='x'?'×':a.memo?'△':'－';
  const h=(v)=>esc(v);
@@ -93,7 +93,7 @@ $('pdf').onclick=()=>{
  const a=window.open('','_blank');
  if(!a){$('status').textContent='ポップアップを許可してPDF印刷してください';return}
  const content=printablePages();
- a.document.write('<!doctype html><html lang="ja"><meta charset="utf-8"><title>日程Share 結果発表PDF</title><style>@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box}body{font-family:system-ui,sans-serif;color:#222;margin:0}article{break-after:page;page-break-after:always}article:last-child{break-after:auto;page-break-after:auto}h2{font-size:16px;margin:0 0 4px}p{font-size:10px;margin:0 0 8px}table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:11px}th,td{border:1px solid #aaa;padding:7px 4px;text-align:center;overflow-wrap:anywhere}th{background:#eee8df}small{display:block;font-size:9px}td.all{background:#d8f0dc}th.all{background:#ffe4a0}.summary{font-size:11px;margin-top:12px}.summary h3{font-size:12px;margin:8px 0 3px}thead{display:table-header-group}tr{break-inside:avoid;page-break-inside:avoid}</style><body>'+content+'<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>');
+ a.document.write('<!doctype html><html lang="ja"><meta charset="utf-8"><title>日程Share 結果発表PDF</title><style>@page{size:A4 portrait;margin:10mm}*{box-sizing:border-box}body{font-family:system-ui,sans-serif;color:#222;margin:0}article{break-after:page;page-break-after:always}article:last-child{break-after:auto;page-break-after:auto}h2{font-size:16px;margin:0 0 4px}p{font-size:10px;margin:0 0 8px}table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:11px}th,td{border:1px solid #aaa;padding:7px 4px;text-align:center;overflow-wrap:anywhere}th{background:#eee8df}small{display:block;font-size:9px}td.all{background:#d8f0dc}th.all{background:#ffe4a0}.summary{font-size:11px;margin-top:12px}.summary h3{font-size:12px;margin:8px 0 3px}thead{display:table-header-group}tr{break-inside:avoid;page-break-inside:avoid}</style><body>'+content+'<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>');
  a.document.close();
  }catch(err){$('status').textContent=err.message}
 };
