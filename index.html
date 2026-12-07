@@ -44,7 +44,7 @@ function exportPages(){
  if(!loaded||busy)throw Error('取得完了後に実行してください');
  const people=e.people.filter(p=>!filter||p.t===filter),dates=e.dates.slice(),get=(p,d)=>e.ans[cellKey(p.id,d)]||{},count=(d,v)=>people.filter(p=>get(p,d).v===v).length;
  if(sorted)dates.sort((a,b)=>count(b,'o')-count(a,'o')||count(a,'x')-count(b,'x'));
- const pages=[],W=1684,H=2382,left=220,right=40,top=130,head=270,rowH=78,rowsPerPage=Math.floor((H-top-head-90)/rowH),colW=(W-left-right)/Math.max(1,dates.length);
+ const pages=[],W=1684,H=2382,left=220,right=40,top=130,head=105,rowH=78,rowsPerPage=Math.floor((H-top-head-90)/rowH),colW=(W-left-right)/Math.max(1,dates.length);
  for(let pi=0;pi<Math.max(1,people.length);pi+=rowsPerPage){
   const ps=people.slice(pi,pi+rowsPerPage),c=document.createElement('canvas');c.width=W;c.height=H;
   const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);
@@ -54,8 +54,14 @@ function exportPages(){
   cell(40,top,left-40,head,'#eee8df');txt('名前 / 集計',48,top+head-20,left-52,20);
   dates.forEach((d,i)=>{
    const x=left+i*colW;cell(x,top,colW,head,'#eee8df');
-   g.save();g.translate(x+colW/2,top+head-35);g.rotate(-Math.PI/2);g.font='18px sans-serif';g.fillStyle='#222';g.textAlign='left';g.fillText(String(d),0,0,head-52);g.restore();
-   txt('○'+count(d,'o'),x+3,top+head-14,colW-5,Math.min(17,Math.max(11,colW/4)));
+   const label=String(d).trim(),parts=label.match(/^(.*?)(?:\\s+)([0-9]{1,2}:[0-9]{2}.*)$/),lines=parts?[parts[1],parts[2]]:[label];
+   const font=Math.max(7,Math.min(16,colW/5.5));
+   g.save();g.beginPath();g.rect(x+2,top+3,Math.max(1,colW-4),head-5);g.clip();g.fillStyle='#222';g.textAlign='center';g.font=font+'px sans-serif';
+   const wrap=(str)=>{const out=[];let line='';for(const ch of str){if(g.measureText(line+ch).width>colW-6&&line){out.push(line);line=ch}else line+=ch}if(line)out.push(line);return out};
+   const allLines=lines.flatMap(wrap).slice(0,5),lineH=Math.max(10,font+2);
+   allLines.forEach((line,j)=>g.fillText(line,x+colW/2,top+12+j*lineH));
+   g.font=Math.max(8,Math.min(14,colW/4))+'px sans-serif';
+   g.fillText('○'+count(d,'o'),x+colW/2,top+head-9);g.restore();
   });
   ps.forEach((p,j)=>{
    const y=top+head+j*rowH;cell(40,y,left-40,rowH,'#faf8f5');txt(p.n,48,y+29,left-52,21);txt(p.t||'',48,y+59,left-52,16);
